@@ -134,19 +134,20 @@ function nextMilestone(
 }
 
 function proposalFrom(row: StoredFile): Proposal | undefined {
-  const zonal = amount(row.zonalAmount);
-  if (zonal === null) return undefined;
-  const credit = amount(row.creditAmount);
-  return {
-    zonal,
-    credit,
+  const fields = {
+    zonal: amount(row.zonalAmount),
+    credit: amount(row.creditAmount),
     zMonths: row.zonalMonths ?? null,
     cMonths: row.creditMonths ?? null,
     zGuarantee: row.zonalGuarantee || null,
     cGuarantee: row.creditGuarantee || null,
+  };
+  if (Object.values(fields).every((value) => value === null)) return undefined;
+  return {
+    ...fields,
     reason:
-      credit === null
-        ? 'La propuesta de Crédito está pendiente de carga.'
+      fields.credit === null
+        ? 'El importe de Crédito está pendiente de carga.'
         : 'Propuesta registrada en el seguimiento de la carpeta.',
   };
 }

@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { AREA_LABELS, STAGES, type CreditCase, type TrackingInput } from './cases';
+import { AREA_LABELS, STAGES, type CreditCase, type Milestones, type TrackingInput } from './cases';
 import { caseErrorMessage } from './case-store';
 import { captionStyle, sectionStyle, titleStyle } from './case-format';
 
@@ -35,7 +35,7 @@ const GUARANTEES = [
   'Otras garantías',
 ];
 
-const MILESTONES: Array<[keyof TrackingInput, string]> = [
+const MILESTONES: Array<[keyof Milestones, string]> = [
   ['riskSentAt', 'Envío a Riesgo'],
   ['riskReturnedAt', 'Devolución de Riesgo'],
   ['legalSentAt', 'Envío a Legales'],
@@ -59,9 +59,18 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 const numberOrNull = (value: string) =>
   value.trim() === '' ? null : Number(value.replace(',', '.'));
 
+function trackingDraft(input?: TrackingInput) {
+  if (!input) return null;
+  return {
+    ...input,
+    zonalAmount: String(input.zonalAmount ?? ''),
+    creditAmount: String(input.creditAmount ?? ''),
+  };
+}
+
 export function CaseTracking({ record, onSave }: Props) {
   const initial = record.tracking;
-  const [draft, setDraft] = useState<TrackingInput | null>(initial ?? null);
+  const [draft, setDraft] = useState(() => trackingDraft(initial));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -82,7 +91,7 @@ export function CaseTracking({ record, onSave }: Props) {
   const status = subStatusFor(record.area, draft.subStatus);
   const needsOutcome = status?.stage === 4 && !status.outcome;
 
-  function set<K extends keyof TrackingInput>(key: K, value: TrackingInput[K]) {
+  function set<K extends keyof TrackingInput>(key: K, value: NonNullable<typeof draft>[K]) {
     setDraft((previous) => (previous ? { ...previous, [key]: value } : previous));
     setSaved(false);
     setError('');
@@ -94,7 +103,11 @@ export function CaseTracking({ record, onSave }: Props) {
     setBusy(true);
     setError('');
     try {
-      await onSave(record, draft);
+      await onSave(record, {
+        ...draft,
+        zonalAmount: numberOrNull(draft.zonalAmount),
+        creditAmount: numberOrNull(draft.creditAmount),
+      });
       setSaved(true);
     } catch (cause) {
       setError(caseErrorMessage(cause));
@@ -252,10 +265,8 @@ export function CaseTracking({ record, onSave }: Props) {
                   {label}
                   <Input
                     type="date"
-                    value={(draft[key] as string | null) ?? ''}
-                    onChange={(e) =>
-                      set(key, (e.target.value || null) as TrackingInput[typeof key])
-                    }
+                    value={draft[key] ?? ''}
+                    onChange={(e) => set(key, e.target.value || null)}
                   />
                 </label>
               ))}
@@ -276,8 +287,8 @@ export function CaseTracking({ record, onSave }: Props) {
                     Importe
                     <Input
                       inputMode="decimal"
-                      value={draft[`${side}Amount`] ?? ''}
-                      onChange={(e) => set(`${side}Amount`, numberOrNull(e.target.value))}
+                      value={draft[`${side}Amount`]}
+                      onChange={(e) => set(`${side}Amount`, e.target.value)}
                     />
                   </label>
                   <label>
@@ -341,7 +352,7 @@ export function CaseTracking({ record, onSave }: Props) {
             variant="outline"
             disabled={busy}
             onClick={() => {
-              setDraft(initial);
+              setDraft(trackingDraft(initial));
               setError('');
               setSaved(false);
             }}

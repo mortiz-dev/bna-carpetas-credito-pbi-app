@@ -77,9 +77,11 @@ function RiskComparison({ record }: { record: CreditCase }) {
     );
 
   const delta =
-    proposal.credit === null ? null : proposal.credit - proposal.zonal;
+    proposal.credit === null || proposal.zonal === null
+      ? null
+      : proposal.credit - proposal.zonal;
   const relative =
-    delta === null || proposal.zonal === 0
+    delta === null || proposal.zonal === null || proposal.zonal === 0
       ? null
       : Math.abs((delta / proposal.zonal) * 100);
   const direction = (delta ?? 0) < 0 ? 'menos' : 'más';
@@ -146,7 +148,7 @@ function RiskComparison({ record }: { record: CreditCase }) {
 
       <p className="rounded-r-lg border-l-3 border-primary bg-muted/60 px-3.5 py-2.5 text-sm">
         {delta === null ? (
-          'Falta la propuesta de Crédito para calcular la diferencia.'
+          'Se necesitan ambos importes para calcular la diferencia.'
         ) : delta === 0 ? (
           'Las dos áreas proponen el mismo importe.'
         ) : (

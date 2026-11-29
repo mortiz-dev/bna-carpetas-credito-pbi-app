@@ -113,6 +113,25 @@ describe('carpetas guardadas en Fabric', () => {
     await expect(listCases()).rejects.toThrow('incompleta');
   });
 
+  it('preserves individual proposal fields, including zero, and omits an empty proposal', async () => {
+    files.executePaginated.mockResolvedValueOnce({
+      items: [
+        { ...row, zonalGuarantee: 'Con aval' },
+        { ...row, creditMonths: 12 },
+        { ...row, creditAmount: 0 },
+        row,
+      ],
+      hasNextPage: false,
+    });
+    const proposals = (await listCases()).map((file) => file.proposal);
+    expect(proposals).toEqual([
+      expect.objectContaining({ zonal: null, zGuarantee: 'Con aval' }),
+      expect.objectContaining({ zonal: null, cMonths: 12 }),
+      expect.objectContaining({ zonal: null, credit: 0 }),
+      undefined,
+    ]);
+  });
+
   it('writes one signed opinion and keeps the case fields omitted by the update response', async () => {
     files.findFirst.mockResolvedValueOnce(row);
     files.update.mockImplementationOnce(async ({ id }, input) => ({

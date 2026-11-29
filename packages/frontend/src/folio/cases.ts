@@ -49,7 +49,7 @@ export interface NewCaseInput {
   responsible?: string;
 }
 export interface Proposal {
-  zonal: number;
+  zonal: number | null;
   credit: number | null;
   zMonths: number | null;
   cMonths: number | null;
